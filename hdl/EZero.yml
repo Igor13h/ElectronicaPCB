@@ -1,0 +1,73 @@
+version: '3'
+
+vars:
+    GREETING: EZero Synthesis Copyright (c) Ihor Muraviov
+    PCBNAME: EZerov1
+    OUTDIR: '{{.ROOT_DIR}}/build'
+    SYNTH_TCL: '{{.TASKFILE_DIR}}/synth.tcl'
+    DEVICE: '{{.DEVICE | default "LCMXO2-1200HC-4TG100C"}}'
+    NETLIST: '{{.OUTDIR}}/netlist.json'
+
+    LPF: '{{.TASKFILE_DIR}}/eZero.lpf'
+
+    NEXTPNR_CFG: "{{.OUTDIR}}/netrouting.txt"
+    NEXTPNR_PLACED_SVG: "{{.OUTDIR}}/placed.svg"
+    NEXTPNR_ROUTED_SVG: "{{.OUTDIR}}/routed.svg"
+    NEXTPNR_BINARY: nextpnr-machxo2
+
+    BITSTREAM_FILE: "{{.OUTDIR}}/output.bit"
+    SVF_FILE: "{{.OUTDIR}}/output.svf"
+    ECPPACK_BINARY: ecppack
+
+    OPENFPGALOADER: openFPGALoader
+    JTAG_CABLE: dirtyJtag
+    JTAG_FREQ: 6000000
+
+tasks:
+    greet:
+        desc: Print a greeting message
+        cmds:
+            - echo "{{.GREETING}}"
+        silent: true
+    
+    yosys_synth:
+        desc: Run Yosys synthesis
+        cmds:
+            - PCBNAME="{{.PCBNAME}}" OUT="{{.OUTDIR}}" USER_SV="{{.USER_SV}}" DEFS="{{.DEFS}}" yosys -c "{{.SYNTH_TCL}}"
+
+    nextpnr_routing:
+        desc: run Nextpnr routing and placing        
+        deps: 
+            -  yosys_synth
+        cmds:
+            - '"{{.NEXTPNR_BINARY}}" --device {{.DEVICE}} --json {{.NETLIST}} 
+             --lpf "{{.LPF}}" --textcfg {{.NEXTPNR_CFG}} --placed-svg {{.NEXTPNR_PLACED_SVG}} 
+             --routed-svg {{.NEXTPNR_ROUTED_SVG}}'
+    
+    ecppack_bitstreamforming:
+        desc: pack netrouting to bitstream
+        deps: 
+            - nextpnr_routing
+        cmds:
+            - '{{.ECPPACK_BINARY}} --input {{.NEXTPNR_CFG}} --bit {{.BITSTREAM_FILE}} --svf {{.SVF_FILE}}'
+
+    jtag_load_sram:
+        desc: Load bitstream into MachXO2 SRAM (volatile)
+        deps:
+            - ecppack_bitstreamforming
+        cmds:
+            - '{{.OPENFPGALOADER}} --cable {{.JTAG_CABLE}} --freq {{.JTAG_FREQ}} --write-sram "{{.BITSTREAM_FILE}}"'
+
+    jtag_check:
+        desc: Check JTAG connection and FPGA identification
+        cmds:
+            - '{{.OPENFPGALOADER}} --cable {{.JTAG_CABLE}} --freq {{.JTAG_FREQ}} --detect'
+
+    program_sram:
+        desc: Build and load FPGA configuration into SRAM
+        cmds:
+            - task: yosys_synth
+            - task: nextpnr_routing
+            - task: ecppack_bitstreamforming
+            - task: jtag_load_sram
+            - task: jtag_check
