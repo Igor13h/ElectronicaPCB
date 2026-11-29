@@ -1,0 +1,24 @@
+version: '3'
+vars:
+    USER_SV: "{{.ROOT_DIR}}/EZero.sv {{.ROOT_DIR}}/led_indicators.sv"
+    DEFS: "-DALLOW_FRONT_OUTPUT"
+    DEVICE: '{{.DEVICE | default "LCMXO2-1200HC-4TG100C"}}'
+    
+includes:
+    EZero:
+        taskfile: ../EZero.yml
+        dir: ../
+        aliases: [EZero]
+tasks:
+    default:
+        - task: EZero:greet
+        - task: synth
+        - task: rounting
+        - task: bitstreaming
+
+    synth:
+        - task: EZero:yosys_synth
+    routing:
+        - task EZero:nextpnr_routing
+    bitstreaming:
+        - task EZero:ecppack_bitstreamforming
