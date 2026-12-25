@@ -49,7 +49,7 @@ tasks:
         deps: 
             - nextpnr_routing
         cmds:
-            - '{{.ECPPACK_BINARY}} --input {{.NEXTPNR_CFG}} --bit {{.BITSTREAM_FILE}} --svf {{.SVF_FILE}}'
+            - '{{.ECPPACK_BINARY}} --compress --input {{.NEXTPNR_CFG}} --bit {{.BITSTREAM_FILE}} --svf {{.SVF_FILE}}'
 
     jtag_load_sram:
         desc: Load bitstream into MachXO2 SRAM (volatile)
@@ -57,6 +57,14 @@ tasks:
             - ecppack_bitstreamforming
         cmds:
             - '{{.OPENFPGALOADER}} --cable {{.JTAG_CABLE}} --freq {{.JTAG_FREQ}} --write-sram "{{.BITSTREAM_FILE}}"'
+
+    jtag_load_flash:
+        desc: Load bitstream into MachXO2 ROM
+        deps:
+            - ecppack_bitstreamforming
+        cmds:
+            - '{{.OPENFPGALOADER}} --cable {{.JTAG_CABLE}} --freq {{.JTAG_FREQ}} --write-flash "{{.BITSTREAM_FILE}}"'
+
 
     jtag_check:
         desc: Check JTAG connection and FPGA identification
