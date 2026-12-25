@@ -1,0 +1,34 @@
+version: '3'
+vars:
+    USER_SV: "{{.ROOT_DIR}}/EZero.sv
+     {{.ROOT_DIR}}/ws2812b_ctrl.sv 
+     {{.ROOT_DIR}}/pixelstrip_ctrl.sv
+     {{.ROOT_DIR}}/rom.sv
+     "
+    DEFS: "-DALLOW_FRONT_OUTPUT"
+    DEVICE: '{{.DEVICE | default "LCMXO2-1200HC-4TG100C"}}'
+    
+includes:
+    EZero:
+        taskfile: ../EZero.yml
+        dir: ../
+        aliases: [EZero]
+tasks:
+    default:
+        - task: EZero:greet
+        - task: synth
+        - task: rounting
+        - task: bitstreaming
+
+    synth:
+        - task: EZero:yosys_synth
+    routing:
+        - task EZero:nextpnr_routing
+    bitstreaming:
+        - task EZero:ecppack_bitstreamforming
+    test_build:
+        - verilator -Wall -Wno-fatal --binary --timing --trace -Wall  --top-module tb_ws2812  {{.USER_SV}} ws2812_pixel_model.sv tb_ws2812.sv 
+    test:
+        - task : test_build
+        - vvp build_ws2912 
+    
