@@ -133,24 +133,4 @@ if {$HAS_SV} {
 # RTL
 yosys proc
 yosys opt_clean
-#yosys synth_lattice -family xo2 -json $OUT/netlist.json
-
-# show stages output too
-set N [llength $STAGES]
-set I 1
-foreach ST $STAGES {
-    set LABEL [lindex [split $ST :] 1]
-    if {$LABEL eq ""} {
-        set LABEL end
-    }
-    set CMD [list synth_lattice -family xo2 -top $TOP_MODULE -run $ST]
-    if {$I == $N} {
-        lappend CMD -json $OUT/netlist.json
-    }
-    yosys {*}$CMD
-
-    set TAG [format %02d_%s $I $LABEL]
-    yosys tee -o $OUT/stat_$TAG.txt stat
-    yosys show -format svg -prefix $OUT/$TAG -viewer none -stretch $TOP_MODULE
-    incr I
-}
+yosys synth_lattice -family xo2 -json $OUT/netlist.json
